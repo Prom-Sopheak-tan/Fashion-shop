@@ -4,7 +4,7 @@ defineEmits(['update:modelValue'])
 </script>
 <template>
   <Teleport to="body"><div v-if="modelValue" class="overlay" @click.self="$emit('update:modelValue', false)" @keydown.esc="$emit('update:modelValue', false)">
-    <section class="modal" role="dialog" aria-modal="true" :aria-label="title"><button class="close" aria-label="Close" @click="$emit('update:modelValue', false)">×</button><h2 v-if="title" class="serif">{{ title }}</h2><slot /></section>
+    <section class="modal" role="dialog" aria-modal="true" :aria-label="title"><button class="close" :aria-label="$t('Close')" @click="$emit('update:modelValue', false)">×</button><h2 v-if="title" class="serif">{{ title }}</h2><slot /></section>
   </div></Teleport>
 </template>
 <style scoped>

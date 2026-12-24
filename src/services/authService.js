@@ -1,30 +1,37 @@
-const SESSION_KEY = 'fashion_store'
+import api from './api'
 
-export function login(email, password, role = 'customer') {
-  if (!email || !password) throw new Error('Email and password are required.')
-  if (role === 'admin' && (email !== 'admin@fashio.com' || password !== 'admin123')) {
-    throw new Error('Invalid admin credentials.')
-  }
-  const user = { name: role === 'admin' ? 'fashion Admin' : email.split('@')[0], email, role }
-  localStorage.setItem(SESSION_KEY, JSON.stringify(user))
-  localStorage.setItem('fashion-token', `demo-${role}-${Date.now()}`)
-  return user
+export async function login(email, password) {
+  const { data } = await api.post('/auth/login', { email, password })
+  localStorage.setItem('fashion-token', data.token)
+  localStorage.setItem('fashion_store', JSON.stringify(data.user))
+  return data.user
 }
 
-export function register(name, email, password) {
-  if (!name || !email || password.length < 6) throw new Error('Please provide your name, email, and a password of at least 6 characters.')
-  const user = { name, email, role: 'customer' }
-  localStorage.setItem(SESSION_KEY, JSON.stringify(user))
-  localStorage.setItem('fashion-token', `demo-customer-${Date.now()}`)
-  return user
+export async function register(name, email, password) {
+  const { data } = await api.post('/auth/register', { name, email, password })
+  localStorage.setItem('fashion-token', data.token)
+  localStorage.setItem('fashion_store', JSON.stringify(data.user))
+  return data.user
+}
+
+export async function fetchMe() {
+  const { data } = await api.get('/auth/me')
+  localStorage.setItem('fashion_store', JSON.stringify(data.user))
+  return data.user
+}
+
+export async function updateMe(profile) {
+  const { data } = await api.put('/auth/me', profile)
+  localStorage.setItem('fashion_store', JSON.stringify(data.user))
+  return data.user
 }
 
 export function currentUser() {
-  const value = localStorage.getItem(SESSION_KEY)
+  const value = localStorage.getItem('fashion_store')
   return value ? JSON.parse(value) : null
 }
 
 export function logout() {
-  localStorage.removeItem(SESSION_KEY)
+  localStorage.removeItem('fashion_store')
   localStorage.removeItem('fashion-token')
 }

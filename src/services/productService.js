@@ -1,23 +1,30 @@
-import { seedProducts } from '../data/products'
+import api from './api'
 
-const KEY = 'fashion-products'
-
-export function getProducts() {
-  const saved = localStorage.getItem(KEY)
-  if (saved) return JSON.parse(saved)
-  localStorage.setItem(KEY, JSON.stringify(seedProducts))
-  return [...seedProducts]
+export async function getProducts(params = {}) {
+  const { data } = await api.get('/products', { params })
+  return data.products
 }
 
-export function saveProducts(products) {
-  localStorage.setItem(KEY, JSON.stringify(products))
-  return products
+export async function getProduct(id) {
+  const { data } = await api.get(`/products/${id}`)
+  return data.product
 }
 
-export function getProduct(id) {
-  return getProducts().find((product) => product.id === id)
+export async function getCategories() {
+  const products = await getProducts()
+  return [...new Set(products.map((p) => p.category))]
 }
 
-export function getCategories() {
-  return [...new Set(getProducts().map((product) => product.category))]
+export async function createProduct(product) {
+  const { data } = await api.post('/products', product)
+  return data.product
+}
+
+export async function updateProduct(id, product) {
+  const { data } = await api.put(`/products/${id}`, product)
+  return data.product
+}
+
+export async function deleteProduct(id) {
+  await api.delete(`/products/${id}`)
 }

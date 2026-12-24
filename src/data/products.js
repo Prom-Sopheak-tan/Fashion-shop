@@ -9,4 +9,7 @@ export const seedProducts = [
   { id: 'p-08', name: 'Sunday Market Basket', category: 'Accessories', price: 62, color: 'Natural', sizes: ['One size'], stock: 11, badge: 'Limited', image: 'photo-1591561954557-26941169b49e', description: 'Woven by hand to carry all the lovely little things.' },
 ]
 
-export const imageUrl = (image, width = 900) => `https://images.unsplash.com/${image}?auto=format&fit=crop&w=${width}&q=85`
+export const imageUrl = (image, width = 900) => {
+  if (/^https?:\/\//i.test(image || '')) return image
+  return `https://images.unsplash.com/${image}?auto=format&fit=crop&w=${width}&q=85`
+}

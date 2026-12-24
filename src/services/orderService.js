@@ -1,21 +1,31 @@
-const KEY = 'maison-orders'
+import api from './api'
 
-export function getOrders() {
-  return JSON.parse(localStorage.getItem(KEY) || '[]')
+export async function getOrders() {
+  const { data } = await api.get('/orders')
+  return data.orders
 }
 
-export function createOrder(order) {
-  const orders = getOrders()
-  const created = { ...order, id: `MS-${Date.now().toString().slice(-7)}`, status: 'Processing', date: new Date().toISOString() }
-  localStorage.setItem(KEY, JSON.stringify([created, ...orders]))
-  return created
+export async function getOrder(id) {
+  const { data } = await api.get(`/orders/${id}`)
+  return data.order
 }
 
-export function updateOrder(id, updates) {
-  const orders = getOrders()
-  const index = orders.findIndex((order) => order.id === id)
-  if (index < 0) throw new Error('Order not found.')
-  orders[index] = { ...orders[index], ...updates }
-  localStorage.setItem(KEY, JSON.stringify(orders))
-  return orders[index]
+export async function createOrder(order) {
+  const { data } = await api.post('/orders', order)
+  return data.order
+}
+
+export async function createBakongPayment(orderId) {
+  const { data } = await api.post('/payments/bakong/create', { orderId })
+  return data
+}
+
+export async function checkBakongPayment(orderId) {
+  const { data } = await api.post('/payments/bakong/check', { orderId })
+  return data
+}
+
+export async function updateOrderStatus(id, status) {
+  const { data } = await api.patch(`/orders/${id}`, { status })
+  return data.order
 }

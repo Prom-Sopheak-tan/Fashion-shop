@@ -1,37 +1,47 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { Search, SlidersHorizontal } from 'lucide-vue-next'
 import ProductCard from '../../components/product/ProductCard.vue'
 import FilterSidebar from '../../components/product/FilterSidebar.vue'
 import { getCategories, getProducts } from '../../services/productService'
 import { useRoute } from 'vue-router'
+
 const route = useRoute()
-const products = ref(getProducts())
+const products = ref([])
+const categories = ref([])
 const query = ref('')
 const sort = ref('featured')
 const mobileFiltersOpen = ref(false)
 const filters = ref({ category: route.query.category || '' })
-const categories = getCategories()
-watch(() => route.query.category, (category) => { filters.value = { ...filters.value, category: category || '' } })
+
+onMounted(async () => {
+  products.value = await getProducts()
+  categories.value = await getCategories()
+})
+
+watch(() => route.query.category, (category) => {
+  filters.value = { ...filters.value, category: category || '' }
+})
+
 const filtered = computed(() => {
   const found = products.value.filter((product) =>
     (!filters.value.category || product.category === filters.value.category) &&
-    (!filters.value.color || product.color === filters.value.color) &&
-    (!filters.value.size || product.sizes.includes(filters.value.size)) &&
+    (!filters.value.color    || product.color === filters.value.color) &&
+    (!filters.value.size     || product.sizes.includes(filters.value.size)) &&
     (!filters.value.maxPrice || product.price <= filters.value.maxPrice) &&
-    (!query.value || product.name.toLowerCase().includes(query.value.toLowerCase())),
+    (!query.value            || product.name.toLowerCase().includes(query.value.toLowerCase())),
   )
-  if (sort.value === 'low') return found.sort((a, b) => a.price - b.price)
-  if (sort.value === 'high') return found.sort((a, b) => b.price - a.price)
-  if (sort.value === 'name') return found.sort((a, b) => a.name.localeCompare(b.name))
+  if (sort.value === 'low')  return [...found].sort((a, b) => a.price - b.price)
+  if (sort.value === 'high') return [...found].sort((a, b) => b.price - a.price)
+  if (sort.value === 'name') return [...found].sort((a, b) => a.name.localeCompare(b.name))
   return found
 })
 </script>
 <template>
   <div class="container">
-    <header class="page-heading"><span class="eyebrow">The Maison collection</span><h1 class="serif">The things you'll reach for.</h1><p>Thoughtful pieces, made for wherever the day takes you.</p></header>
-    <div class="toolbar"><label class="search"><Search :size="16" /><input v-model="query" placeholder="Search the collection" aria-label="Search products"></label><span class="result-count">{{ filtered.length }} pieces</span><label class="sort">Sort by <select v-model="sort"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name</option></select></label></div>
-    <div class="shop-layout"><FilterSidebar v-model="filters" :categories="categories" :class="{ 'mobile-open': mobileFiltersOpen }" /><button class="mobile-filter" @click="mobileFiltersOpen = !mobileFiltersOpen"><SlidersHorizontal :size="15" /> {{ mobileFiltersOpen ? 'Hide filters' : 'Filters' }}</button><div v-if="filtered.length" class="product-grid"><ProductCard v-for="product in filtered" :key="product.id" :product="product" /></div><div v-else class="empty-state shop-empty"><h2>Nothing here just yet.</h2><p class="muted">Try adjusting your filters to find your next favourite.</p><button class="btn btn-outline" @click="filters = {}; query = ''">Clear filters</button></div></div>
+    <header class="page-heading"><h1 class="serif">{{ $t("The things you'll reach for.") }}</h1><p>{{ $t('Thoughtful pieces, made for wherever the day takes you.') }}</p></header>
+    <div class="toolbar"><label class="search"><Search :size="16" /><input v-model="query" :placeholder="$t('Search the collection')" :aria-label="$t('Search products')"></label><span class="result-count">{{ filtered.length }} {{ $t('pieces') }}</span><label class="sort">{{ $t('Sort by') }} <select v-model="sort"><option value="featured">{{ $t('Featured') }}</option><option value="low">{{ $t('Price: low to high') }}</option><option value="high">{{ $t('Price: high to low') }}</option><option value="name">{{ $t('Name') }}</option></select></label></div>
+    <div class="shop-layout"><FilterSidebar v-model="filters" :categories="categories" :class="{ 'mobile-open': mobileFiltersOpen }" /><button class="mobile-filter" @click="mobileFiltersOpen = !mobileFiltersOpen"><SlidersHorizontal :size="15" /> {{ $t(mobileFiltersOpen ? 'Hide filters' : 'Filters') }}</button><div v-if="filtered.length" class="product-grid"><ProductCard v-for="product in filtered" :key="product.id" :product="product" /></div><div v-else class="empty-state shop-empty"><h2>{{ $t('Nothing here just yet.') }}</h2><p class="muted">{{ $t('Try adjusting your filters to find your next favourite.') }}</p><button class="btn btn-outline" @click="filters = {}; query = ''">{{ $t('Clear filters') }}</button></div></div>
   </div>
 </template>
 <style scoped>

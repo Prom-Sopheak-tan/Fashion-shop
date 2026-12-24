@@ -1,12 +1,12 @@
 <template>
   <footer class="footer">
     <div class="container footer-grid">
-      <div class="footer-brand"><RouterLink to="/" class="wordmark">fashion<span>.</span></RouterLink><p>Thoughtful pieces for a life well lived. Made to be worn, loved, and lived in.</p><div class="socials">INSTAGRAM &nbsp; · &nbsp; PINTEREST</div></div>
-      <div><h4>Explore</h4><RouterLink to="/shop">Shop all</RouterLink><RouterLink to="/shop?category=Clothing">Clothing</RouterLink><RouterLink to="/shop?category=Accessories">Accessories</RouterLink><RouterLink to="/support">Our story</RouterLink></div>
-      <div><h4>We're here</h4><RouterLink to="/support">Help & FAQs</RouterLink><RouterLink to="/my-orders">Order tracking</RouterLink><RouterLink to="/support">Shipping & returns</RouterLink><RouterLink to="/account">My account</RouterLink></div>
-      <div><h4>A note from us</h4><p>Get first looks, thoughtful reads, and 10% off your first order.</p><form class="subscribe" @submit.prevent="$event.target.reset()"><input type="email" placeholder="Your email address" required aria-label="Email address"><button aria-label="Subscribe">→</button></form></div>
+      <div class="footer-brand"><RouterLink to="/" class="wordmark">fashion<span>.</span></RouterLink><p>{{ $t('Thoughtful pieces for a life well lived. Made to be worn, loved, and lived in.') }}</p><div class="socials">INSTAGRAM &nbsp; · &nbsp; PINTEREST</div></div>
+      <div><h4>{{ $t('Explore') }}</h4><RouterLink to="/shop">{{ $t('Shop all') }}</RouterLink><RouterLink to="/shop?category=Clothing">{{ $t('Clothing') }}</RouterLink><RouterLink to="/shop?category=Accessories">{{ $t('Accessories') }}</RouterLink><RouterLink to="/support">{{ $t('Our story') }}</RouterLink></div>
+      <div><h4>{{ $t("We're here") }}</h4><RouterLink to="/support">{{ $t('Help & FAQs') }}</RouterLink><RouterLink to="/my-orders">{{ $t('Order tracking') }}</RouterLink><RouterLink to="/support">{{ $t('Shipping & returns') }}</RouterLink><RouterLink to="/account">{{ $t('My account') }}</RouterLink></div>
+      <div><h4>{{ $t('A note from us') }}</h4><p>{{ $t('Get first looks, thoughtful reads, and 10% off your first order.') }}</p><form class="subscribe" @submit.prevent="$event.target.reset()"><input type="email" :placeholder="$t('Your email address')" required :aria-label="$t('Email address')"><button :aria-label="$t('Subscribe')">→</button></form></div>
     </div>
-    <div class="container footer-bottom"><span>© 2025 fashion Studio. Made with care.</span><span>Privacy &nbsp; · &nbsp; Terms &nbsp; · &nbsp; Cambodia / USD $</span></div>
+    <div class="container footer-bottom"><span>{{ $t('© 2026 fashion Studio. Made with care.') }}</span><span>{{ $t('Privacy') }} &nbsp; · &nbsp; {{ $t('Terms') }} &nbsp; · &nbsp; {{ $t('Cambodia / USD $') }}</span></div>
   </footer>
 </template>
 

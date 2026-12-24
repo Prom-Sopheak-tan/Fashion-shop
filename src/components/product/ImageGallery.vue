@@ -6,7 +6,7 @@ const selected = ref(0)
 const photos = computed(() => [props.product.image, props.product.image, props.product.image])
 </script>
 <template>
-  <div class="gallery"><div class="thumbs"><button v-for="(photo, index) in photos" :key="index" :class="{ active: selected === index }" @click="selected = index"><img :src="imageUrl(photo, 240)" :alt="`${product.name} view ${index + 1}`"></button></div><div class="main-image">
+  <div class="gallery"><div class="thumbs"><button v-for="(photo, index) in photos" :key="index" :class="{ active: selected === index }" @click="selected = index"><img :src="imageUrl(photo, 240)" :alt="`${product.name} ${$t('view')} ${index + 1}`"></button></div><div class="main-image">
     <img :src="imageUrl(photos[selected], 1100)" :alt="product.name"></div>
   </div>
 </template>

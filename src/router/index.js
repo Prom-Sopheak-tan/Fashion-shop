@@ -27,36 +27,60 @@ const router = createRouter({
   history: createWebHashHistory(),
   scrollBehavior: () => ({ top: 0 }),
   routes: [
-    { path: '/', component: CustomerLayout, children: [
-      { path: '', component: HomeView },
-      { path: 'shop', component: ShopView },
-      { path: 'product/:id', component: ProductDetailView },
-      { path: 'cart', component: CartView },
-      { path: 'checkout', component: CheckoutView },
-      { path: 'payment', component: PaymentView },
-      { path: 'order-confirmation/:id', component: OrderConfirmationView },
-      { path: 'my-orders', component: MyOrdersView },
-      { path: 'track/:id', component: OrderTrackingView },
-      { path: 'account', component: AccountView },
-      { path: 'support', component: SupportView },
-      { path: 'wishlist', component: WishlistView },
-    ] },
+    {
+      path: '/',
+      component: CustomerLayout,
+      children: [
+        { path: '',           component: HomeView },
+        { path: 'shop',       component: ShopView },
+        { path: 'product/:id',component: ProductDetailView },
+        { path: 'cart',       component: CartView },
+        { path: 'checkout',   component: CheckoutView,      meta: { requiresAuth: true } },
+        { path: 'payment',    component: PaymentView,       meta: { requiresAuth: true } },
+        { path: 'order-confirmation/:id', component: OrderConfirmationView },
+        { path: 'my-orders',  component: MyOrdersView,       meta: { requiresAuth: true } },
+        { path: 'track/:id',  component: OrderTrackingView },
+        { path: 'account',    component: AccountView },
+        { path: 'support',    component: SupportView },
+        { path: 'wishlist',   component: WishlistView },
+      ],
+    },
     { path: '/admin/login', component: AdminLoginView },
-    { path: '/admin', component: AdminLayout, meta: { admin: true }, children: [
-      { path: '', component: DashboardView },
-      { path: 'products', component: ProductManageView },
-      { path: 'orders', component: OrderManageView },
-      { path: 'customers', component: CustomerManageView },
-      { path: 'promotions', component: PromotionManageView },
-      { path: 'delivery', component: DeliveryManageView },
-      { path: 'reports', component: ReportsView },
-    ] },
+    {
+      path: '/admin',
+      component: AdminLayout,
+      meta: { requiresAdmin: true },
+      children: [
+        { path: '',            component: DashboardView },
+        { path: 'products',    component: ProductManageView },
+        { path: 'orders',      component: OrderManageView },
+        { path: 'customers',   component: CustomerManageView },
+        { path: 'promotions',  component: PromotionManageView },
+        { path: 'delivery',    component: DeliveryManageView },
+        { path: 'reports',     component: ReportsView },
+      ],
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
 
 router.beforeEach((to) => {
-  if (to.matched.some((record) => record.meta.admin) && !useAuthStore().isAdmin) return '/admin/login'
+  const auth = useAuthStore()
+
+  // Admin routes → redirect to admin login if not admin
+  if (to.matched.some((r) => r.meta.requiresAdmin)) {
+    if (!auth.isAdmin) return '/admin/login'
+  }
+
+  // Customer protected routes → redirect to account if not logged in
+  if (to.matched.some((r) => r.meta.requiresAuth)) {
+    if (!auth.isLoggedIn) return { path: '/account', query: { redirect: to.fullPath } }
+  }
+
+  // Already logged in as admin → redirect away from admin login
+  if (to.path === '/admin/login' && auth.isAdmin) {
+    return '/admin'
+  }
 })
 
 export default router

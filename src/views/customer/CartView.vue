@@ -1,16 +1,73 @@
 <script setup>
+import { computed, onMounted, ref } from 'vue'
 import { ArrowLeft, ArrowRight, Trash2 } from 'lucide-vue-next'
 import { useCartStore } from '../../stores/cart'
 import { imageUrl } from '../../data/products'
+import {
+  calculateShippingFee,
+  getDeliveryPricing,
+  getTotalQuantity,
+} from '../../services/deliveryService'
+
 const cart = useCartStore()
-const delivery = 8
-const format = (amount) => `$${amount.toFixed(2)}`
+const deliveryRules = ref([])
+const pricingError = ref('')
+const totalQuantity = computed(() => getTotalQuantity(cart.items))
+const deliveryFee = computed(() => calculateShippingFee(totalQuantity.value, 'standard', deliveryRules.value))
+const total = computed(() => deliveryFee.value === null ? null : cart.subtotal + deliveryFee.value)
+const format = (amount) => `$${Number(amount).toFixed(2)}`
+
+onMounted(async () => {
+  await Promise.all([
+    cart.load(),
+    getDeliveryPricing()
+      .then((pricing) => { deliveryRules.value = pricing.rules })
+      .catch((requestError) => {
+        pricingError.value = requestError.response?.data?.error || 'Could not load delivery pricing.'
+      }),
+  ])
+})
 </script>
 <template>
-  <div class="container cart-page"><header class="page-heading"><span class="eyebrow">Your selection</span><h1 class="serif">Your bag<span v-if="cart.count"> ({{ cart.count }})</span></h1></header>
-    <div v-if="cart.items.length" class="cart-grid"><section class="cart-items"><div class="cart-head"><span>Product</span><span>Quantity</span><span>Total</span></div><article v-for="item in cart.items" :key="`${item.id}-${item.size}`" class="cart-item"><RouterLink :to="`/product/${item.id}`" class="item-image"><img :src="imageUrl(item.image, 300)" :alt="item.name"></RouterLink><div class="item-info"><RouterLink :to="`/product/${item.id}`"><strong>{{ item.name }}</strong></RouterLink><span>{{ item.color }} · {{ item.size }}</span><small>{{ format(item.price) }}</small><button class="remove-mobile" @click="cart.remove(item.id, item.size)">Remove</button></div><div class="qty-control"><button @click="cart.setQuantity(item.id, item.size, item.quantity - 1)">−</button><span>{{ item.quantity }}</span><button @click="cart.setQuantity(item.id, item.size, item.quantity + 1)">+</button></div><strong class="line-total">{{ format(item.price * item.quantity) }}</strong><button class="remove" aria-label="Remove item" @click="cart.remove(item.id, item.size)"><Trash2 :size="15" /></button></article><RouterLink to="/shop" class="back"><ArrowLeft :size="14" /> Continue shopping</RouterLink></section>
-    <aside class="summary"><h2 class="serif">Order summary</h2><div><span>Subtotal</span><span>{{ format(cart.subtotal) }}</span></div><div><span>Delivery</span><span>{{ cart.subtotal >= 100 ? 'Complimentary' : format(delivery) }}</span></div><small>Taxes included. Delivery calculated at checkout.</small><div class="total"><strong>Total</strong><strong>{{ format(cart.subtotal + (cart.subtotal >= 100 ? 0 : delivery)) }}</strong></div><RouterLink to="/checkout" class="btn checkout">Continue to checkout <ArrowRight :size="15" /></RouterLink><p>Secure checkout · Easy 30-day returns</p></aside></div>
-    <div v-else class="empty-state"><span class="eyebrow">Nothing in your bag</span><h2>Your next favourite is waiting.</h2><p class="muted">Take a look around and find something you love.</p><RouterLink to="/shop" class="btn">Explore the collection</RouterLink></div>
+  <div class="container cart-page">
+    <header class="page-heading"><span class="eyebrow">{{ $t('Your selection') }}</span><h1 class="serif">{{ $t('Your bag') }}<span v-if="cart.count"> ({{ cart.count }})</span></h1></header>
+    <div v-if="cart.items.length" class="cart-grid">
+      <section class="cart-items">
+        <div class="cart-head"><span>{{ $t('Product') }}</span><span>{{ $t('Quantity') }}</span><span>{{ $t('Total') }}</span></div>
+        <article v-for="item in cart.items" :key="`${item.id}-${item.size}`" class="cart-item">
+          <RouterLink :to="`/product/${item.product_id || item.id}`" class="item-image"><img :src="imageUrl(item.image, 300)" :alt="item.name"></RouterLink>
+          <div class="item-info">
+            <RouterLink :to="`/product/${item.product_id || item.id}`"><strong>{{ item.name }}</strong></RouterLink>
+            <span>{{ item.color }} · {{ item.size }}</span>
+            <small>{{ format(item.price) }}</small>
+            <button class="remove-mobile" @click="cart.remove(item.id)">{{ $t('Remove') }}</button>
+          </div>
+          <div class="qty-control">
+            <button @click="cart.setQuantity(item.id, item.quantity - 1)">−</button>
+            <span>{{ item.quantity }}</span>
+            <button @click="cart.setQuantity(item.id, item.quantity + 1)">+</button>
+          </div>
+          <strong class="line-total">{{ format(item.price * item.quantity) }}</strong>
+          <button class="remove" :aria-label="$t('Remove item')" @click="cart.remove(item.id)"><Trash2 :size="15" /></button>
+        </article>
+        <RouterLink to="/shop" class="back"><ArrowLeft :size="14" /> {{ $t('Continue shopping') }}</RouterLink>
+      </section>
+      <aside class="summary">
+        <h2 class="serif">{{ $t('Order summary') }}</h2>
+        <div><span>{{ $t('Subtotal') }}</span><span>{{ format(cart.subtotal) }}</span></div>
+        <div><span>{{ $t('Delivery') }}</span><span v-if="pricingError">{{ $t(pricingError) }}</span><span v-else-if="deliveryFee === null">{{ $t('Unavailable') }}</span><span v-else-if="deliveryFee === 0">{{ $t('Free') }} ($0.00)</span><span v-else>{{ format(deliveryFee) }}</span></div>
+        <small>{{ $t('Taxes included. Delivery calculated at checkout.') }}</small>
+        <div class="total"><strong>{{ $t('Total') }}</strong><strong v-if="total !== null">{{ format(total) }}</strong><strong v-else>—</strong></div>
+        <RouterLink to="/checkout" class="btn checkout">{{ $t('Continue to checkout') }} <ArrowRight :size="15" /></RouterLink>
+        <p>{{ $t('Secure checkout · Easy 30-day returns') }}</p>
+      </aside>
+    </div>
+    <div v-else class="empty-state">
+      <span class="eyebrow">{{ $t('Nothing in your bag') }}</span>
+      <h2>{{ $t('Your next favourite is waiting.') }}</h2>
+      <p class="muted">{{ $t('Take a look around and find something you love.') }}</p>
+      <RouterLink to="/shop" class="btn">{{ $t('Explore the collection') }}</RouterLink>
+    </div>
   </div>
 </template>
 <style scoped>
