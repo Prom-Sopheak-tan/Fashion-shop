@@ -31,6 +31,7 @@ const bakongStatus = ref('')
 const bakongExpiresAt = ref('')
 const bakongOrderId = ref('')
 const bakongAmount = ref(null)
+const bakongAccountName = ref('')
 const bakongSummary = ref(null)
 const bakongLoading = ref(false)
 const BAKONG_SESSION_KEY = 'maison-pending-bakong-payment'
@@ -96,6 +97,7 @@ async function loadBakongPayment(orderId, amount = bakongAmount.value) {
     if (!payment.qrString) {
       throw new Error('Bakong did not return a QR string.')
     }
+    bakongAccountName.value = payment.accountName || ''
     bakongQrImage.value = await QRCode.toDataURL(payment.qrString, {
       width: 320,
       margin: 2,
@@ -264,14 +266,14 @@ async function placeOrder() {
             <strong>{{ $t('Preparing payment QR...') }}</strong>
           </div>
           <div v-else-if="!bakongStatus" class="khqr-details">
-            <strong>KHQR · PROM SOPHEAK</strong>
+            <strong>KHQR<span v-if="bakongAccountName"> · {{ bakongAccountName }}</span></strong>
             <span>{{ $t('Place the order to generate a dynamic payment QR.') }}</span>
             <button v-if="bakongOrderId" class="retry-button" type="button" :disabled="bakongLoading" @click="loadBakongPayment(bakongOrderId)">
               {{ $t('Try again') }}
             </button>
           </div>
           <div class="khqr-details">
-            <strong>KHQR · PROM SOPHEAK</strong>
+            <strong>KHQR<span v-if="bakongAccountName"> · {{ bakongAccountName }}</span></strong>
             <span>{{ $t('Scan with ABA or another supported banking app.') }}</span>
             <b>{{ $t('Amount to pay') }}: <span v-if="bakongAmount !== null">${{ bakongAmount.toFixed(2) }}</span><span v-else-if="total !== null">${{ total.toFixed(2) }}</span><span v-else>{{ $t('Unavailable') }}</span></b>
             <small v-if="bakongStatus === 'pending'">{{ $t('Waiting for verified Bakong payment.') }}</small>
