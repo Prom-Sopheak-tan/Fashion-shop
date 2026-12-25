@@ -11,8 +11,8 @@ const PAYMENT_EXPIRY_MINUTES = 15
 function getBakongConfig() {
   return {
     apiUrl: (process.env.BAKONG_API_URL || 'https://api-bakong.nbc.gov.kh').replace(/\/+$/, ''),
-    token: process.env.BAKONG_API_TOKEN?.trim()|| 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjoiYzhlOTJmOGJiYzMyNDljNCJ9LCJpYXQiOjE3OTcxMjczNjIsImV4cCI6MTgwNDkwMzM2Mn0.6SM2Ia09sChNZdb2MqQ8WA9n8gBS6pGiW9hj6yB0wqY',
-    accountId: process.env.BAKONG_ACCOUNT_ID?.trim()|| 'cadikhppxxx@cadi',
+    token: process.env.BAKONG_API_TOKEN?.trim() || '',
+    accountId: process.env.BAKONG_ACCOUNT_ID?.trim() || '',
     merchantName: process.env.BAKONG_MERCHANT_NAME || 'PROM SOPHEAK',
     merchantCity: process.env.BAKONG_MERCHANT_CITY || 'Phnom Penh',
     currency: (process.env.BAKONG_CURRENCY || 'USD').trim().toUpperCase(),

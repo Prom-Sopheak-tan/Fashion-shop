@@ -31,7 +31,7 @@ router.post('/', authMiddleware, asyncHandler(async (req, res) => {
   if (!product_id) return res.status(400).json({ error: 'product_id is required.' })
 
   await pool.execute(
-    'INSERT IGNORE INTO wishlist (user_id, product_id) VALUES (?, ?)',
+    'INSERT INTO wishlist (user_id, product_id) VALUES (?, ?) ON CONFLICT (user_id, product_id) DO NOTHING',
     [req.user.id, product_id]
   )
   res.json({ items: await getWishlist(req.user.id) })

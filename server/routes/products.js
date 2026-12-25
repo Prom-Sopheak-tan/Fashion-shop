@@ -83,7 +83,7 @@ router.post('/', authMiddleware, adminOnly, asyncHandler(async (req, res) => {
       `INSERT INTO products
         (id, name, category, price, compare_at, is_on_sale, color, sizes, stock, badge, image, description)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, name, category, price, compareAt, isOnSale ? 1 : 0, color || '',
+      [id, name, category, price, compareAt, isOnSale, color || '',
         JSON.stringify(Array.isArray(sizes) ? sizes : []), stock ?? 0, badge || '',
         image || '', description || '']
     )
@@ -105,7 +105,7 @@ router.put('/:id', authMiddleware, adminOnly, asyncHandler(async (req, res) => {
   const [result] = await pool.execute(
     `UPDATE products SET name = ?, category = ?, price = ?, compare_at = ?, is_on_sale = ?, color = ?,
       sizes = ?, stock = ?, badge = ?, image = ?, description = ? WHERE id = ?`,
-    [name, category, price, compareAt, isOnSale ? 1 : 0, color || '',
+    [name, category, price, compareAt, isOnSale, color || '',
       JSON.stringify(Array.isArray(sizes) ? sizes : []), stock, badge || '',
       image || '', description || '', req.params.id]
   )

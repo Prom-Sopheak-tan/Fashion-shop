@@ -57,7 +57,7 @@ app.use('/api/admin', require('./routes/admin'))
 
 app.get('/api/health', asyncHandler(async (_req, res) => {
   await checkConnection()
-  res.json({ status: 'ok', db: 'MySQL', time: new Date().toISOString() })
+  res.json({ status: 'ok', db: 'PostgreSQL', time: new Date().toISOString() })
 }))
 
 app.use((_, res) => res.status(404).json({ error: 'Route not found' }))
@@ -72,7 +72,7 @@ async function start() {
   const port = process.env.PORT || 3001
   app.listen(port, () => {
     console.log(`Fashion Store API listening on http://localhost:${port}`)
-    console.log('Database: MySQL')
+    console.log('Database: PostgreSQL')
   })
 }
 

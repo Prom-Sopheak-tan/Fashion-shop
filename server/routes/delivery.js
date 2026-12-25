@@ -20,7 +20,7 @@ router.get('/', asyncHandler(async (_req, res) => {
   const [rules] = await pool.execute(
     `SELECT id, min_qty, max_qty, standard_fee, express_fee, is_active
      FROM delivery_rules
-     WHERE is_active = 1
+     WHERE is_active = TRUE
      ORDER BY min_qty ASC`
   )
 

@@ -50,7 +50,7 @@ function rangesOverlap(first, second) {
 async function overlapsActiveRule(candidate, excludedId = null) {
   if (!candidate.is_active) return false
   const [rules] = await pool.execute(
-    'SELECT id, min_qty, max_qty, is_active FROM delivery_rules WHERE is_active = 1'
+    'SELECT id, min_qty, max_qty, is_active FROM delivery_rules WHERE is_active = TRUE'
   )
   return rules.some((rule) =>
     Number(rule.id) !== Number(excludedId) &&
@@ -202,7 +202,9 @@ router.get('/delivery', authMiddleware, adminOnly, asyncHandler(async (_req, res
      ORDER BY min_qty ASC, id ASC`
   )
   res.json({
-    paymentMethods: JSON.parse(settings.payment_methods).map((method) => ({
+    paymentMethods: (typeof settings.payment_methods === 'string'
+      ? JSON.parse(settings.payment_methods)
+      : settings.payment_methods).map((method) => ({
       ...method,
       enabled: Boolean(method.enabled),
     })),
@@ -232,8 +234,8 @@ router.put('/delivery/payment-methods', authMiddleware, adminOnly, asyncHandler(
   await pool.execute(
     `INSERT INTO delivery_settings (setting_key, payment_methods)
      VALUES ('checkout', ?)
-     ON DUPLICATE KEY UPDATE payment_methods = ?`,
-    [encodedMethods, encodedMethods]
+    ON CONFLICT (setting_key) DO UPDATE SET payment_methods = EXCLUDED.payment_methods`,
+    [encodedMethods]
   )
   res.json({ paymentMethods: normalizedMethods })
 }))
@@ -247,8 +249,8 @@ router.post('/delivery/rules', authMiddleware, adminOnly, asyncHandler(async (re
 
   const [result] = await pool.execute(
     `INSERT INTO delivery_rules (min_qty, max_qty, standard_fee, express_fee, is_active)
-     VALUES (?, ?, ?, ?, ?)`,
-    [rule.min_qty, rule.max_qty, rule.standard_fee, rule.express_fee, rule.is_active ? 1 : 0]
+     VALUES (?, ?, ?, ?, ?) RETURNING id`,
+    [rule.min_qty, rule.max_qty, rule.standard_fee, rule.express_fee, rule.is_active]
   )
   const [[savedRule]] = await pool.execute(
     `SELECT id, min_qty, max_qty, standard_fee, express_fee, is_active
@@ -278,7 +280,7 @@ router.put('/delivery/rules/:id', authMiddleware, adminOnly, asyncHandler(async 
     `UPDATE delivery_rules
      SET min_qty = ?, max_qty = ?, standard_fee = ?, express_fee = ?, is_active = ?
      WHERE id = ?`,
-    [rule.min_qty, rule.max_qty, rule.standard_fee, rule.express_fee, rule.is_active ? 1 : 0, id]
+    [rule.min_qty, rule.max_qty, rule.standard_fee, rule.express_fee, rule.is_active, id]
   )
   const [[savedRule]] = await pool.execute(
     `SELECT id, min_qty, max_qty, standard_fee, express_fee, is_active
@@ -301,8 +303,8 @@ router.get('/promotions', authMiddleware, adminOnly, asyncHandler(async (_req, r
     `SELECT id, code, discount, type, active, banner_badge, banner_title, title_highlight,
             banner_subtitle, banner_image_url, cta_primary_text, cta_primary_link,
             cta_secondary_text, cta_secondary_link, display_mode,
-            DATE_FORMAT(starts_at, '%Y-%m-%dT%H:%i') AS starts_at,
-            DATE_FORMAT(ends_at, '%Y-%m-%dT%H:%i') AS ends_at,
+            TO_CHAR(starts_at, 'YYYY-MM-DD"T"HH24:MI') AS starts_at,
+            TO_CHAR(ends_at, 'YYYY-MM-DD"T"HH24:MI') AS ends_at,
             created_at
      FROM promotions
      ORDER BY created_at DESC, code ASC`
@@ -325,7 +327,7 @@ router.post('/promotions', authMiddleware, adminOnly, asyncHandler(async (req, r
          parsedPromotion.code,
          parsedPromotion.discount,
          parsedPromotion.type,
-         parsedPromotion.active ? 1 : 0,
+         parsedPromotion.active,
          parsedPromotion.banner_badge,
          parsedPromotion.banner_title,
          parsedPromotion.title_highlight,
@@ -350,8 +352,8 @@ router.post('/promotions', authMiddleware, adminOnly, asyncHandler(async (req, r
     `SELECT id, code, discount, type, active, banner_badge, banner_title, title_highlight,
             banner_subtitle, banner_image_url, cta_primary_text, cta_primary_link,
             cta_secondary_text, cta_secondary_link, display_mode,
-            DATE_FORMAT(starts_at, '%Y-%m-%dT%H:%i') AS starts_at,
-            DATE_FORMAT(ends_at, '%Y-%m-%dT%H:%i') AS ends_at, created_at
+            TO_CHAR(starts_at, 'YYYY-MM-DD"T"HH24:MI') AS starts_at,
+            TO_CHAR(ends_at, 'YYYY-MM-DD"T"HH24:MI') AS ends_at, created_at
      FROM promotions WHERE code = ?`,
     [parsedPromotion.code]
   )
@@ -373,7 +375,7 @@ router.put('/promotions/:code', authMiddleware, adminOnly, asyncHandler(async (r
     [
       promotion.discount,
       promotion.type,
-      promotion.active ? 1 : 0,
+      promotion.active,
       promotion.banner_badge,
       promotion.banner_title,
       promotion.title_highlight,
@@ -397,8 +399,8 @@ router.put('/promotions/:code', authMiddleware, adminOnly, asyncHandler(async (r
     `SELECT id, code, discount, type, active, banner_badge, banner_title, title_highlight,
             banner_subtitle, banner_image_url, cta_primary_text, cta_primary_link,
             cta_secondary_text, cta_secondary_link, display_mode,
-            DATE_FORMAT(starts_at, '%Y-%m-%dT%H:%i') AS starts_at,
-            DATE_FORMAT(ends_at, '%Y-%m-%dT%H:%i') AS ends_at, created_at
+            TO_CHAR(starts_at, 'YYYY-MM-DD"T"HH24:MI') AS starts_at,
+            TO_CHAR(ends_at, 'YYYY-MM-DD"T"HH24:MI') AS ends_at, created_at
      FROM promotions WHERE code = ?`,
     [code]
   )
@@ -412,7 +414,7 @@ router.patch('/promotions/:code', authMiddleware, adminOnly, asyncHandler(async 
   const code = normalizePromotionCode(req.params.code)
   const [result] = await pool.execute(
     'UPDATE promotions SET active = ? WHERE code = ?',
-    [req.body.active ? 1 : 0, code]
+    [req.body.active, code]
   )
   if (!result.affectedRows) {
     const [[existing]] = await pool.execute('SELECT code FROM promotions WHERE code = ?', [code])

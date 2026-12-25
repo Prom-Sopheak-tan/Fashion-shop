@@ -32,8 +32,9 @@ router.post('/', authMiddleware, asyncHandler(async (req, res) => {
   await pool.execute(
     `INSERT INTO cart_items (user_id, product_id, size, quantity)
      VALUES (?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE quantity = quantity + ?`,
-    [req.user.id, product_id, size, quantity, quantity]
+    ON CONFLICT (user_id, product_id, size)
+    DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity`,
+    [req.user.id, product_id, size, quantity]
   )
   res.json({ items: await getCart(req.user.id) })
 }))

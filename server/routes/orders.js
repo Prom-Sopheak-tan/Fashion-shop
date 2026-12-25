@@ -102,7 +102,7 @@ router.post('/', authMiddleware, asyncHandler(async (req, res) => {
   let discount = 0
   if (promoCode) {
     const [[promotion]] = await pool.execute(
-      'SELECT code, discount, type FROM promotions WHERE code = ? AND active = 1 LIMIT 1',
+      'SELECT code, discount, type FROM promotions WHERE code = ? AND active = TRUE LIMIT 1',
       [promoCode]
     )
     if (!promotion) return res.status(400).json({ error: 'Invalid or inactive promo code.' })
@@ -111,7 +111,7 @@ router.post('/', authMiddleware, asyncHandler(async (req, res) => {
   const [deliveryRules] = await pool.execute(
     `SELECT min_qty, max_qty, standard_fee, express_fee, is_active
      FROM delivery_rules
-     WHERE is_active = 1`
+     WHERE is_active = TRUE`
   )
   const deliveryFee = calculateShippingFee(totalQuantity, shippingMethod, deliveryRules)
   if (deliveryFee === null) {

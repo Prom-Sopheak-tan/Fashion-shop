@@ -1,16 +1,62 @@
-const mysql = require('mysql2/promise')
+const fs = require('fs')
+const path = require('path')
+const { Pool } = require('pg')
 const bcrypt = require('bcryptjs')
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASS || '',
-  database: process.env.DB_NAME || 'better-sopheak',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
+if (!process.env.DATABASE_URL) {
+  throw new Error('Set DATABASE_URL in server/.env before starting the API.')
+}
+
+const ssl = { rejectUnauthorized: true }
+if (process.env.DATABASE_SSL_CA) {
+  ssl.ca = fs.readFileSync(path.resolve(__dirname, process.env.DATABASE_SSL_CA), 'utf8')
+}
+
+const pgPool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl,
+  max: 10,
 })
+
+pgPool.on('error', (error) => {
+  console.error('Unexpected PostgreSQL pool error:', error.message)
+})
+
+function postgresSql(sql) {
+  let index = 0
+  return sql.replace(/`/g, '"').replace(/\?/g, () => `$${++index}`)
+}
+
+async function execute(client, sql, params = []) {
+  try {
+    const result = await client.query(postgresSql(sql), params)
+    if (/^\s*(SELECT|WITH)\b/i.test(sql)) {
+      return [result.rows, result.fields]
+    }
+    return [{
+      affectedRows: result.rowCount,
+      insertId: result.rows[0]?.id,
+    }, result.fields]
+  } catch (error) {
+    if (error.code === '23505') error.code = 'ER_DUP_ENTRY'
+    throw error
+  }
+}
+
+const pool = {
+  execute: (sql, params) => execute(pgPool, sql, params),
+  query: (sql, params) => execute(pgPool, sql, params),
+  async getConnection() {
+    const client = await pgPool.connect()
+    return {
+      execute: (sql, params) => execute(client, sql, params),
+      beginTransaction: () => client.query('BEGIN'),
+      commit: () => client.query('COMMIT'),
+      rollback: () => client.query('ROLLBACK'),
+      release: () => client.release(),
+    }
+  },
+}
 
 const seedProducts = [
   { id: 'p-01', name: 'The Everyday Linen Shirt', category: 'Clothing', price: 58, compare_at: 72, color: 'Ivory', sizes: ['XS', 'S', 'M', 'L'], stock: 18, badge: 'Bestseller', image: 'photo-1598554747436-c9293d6a588f', description: 'A relaxed, breathable linen shirt made for slow mornings and long weekends.' },
@@ -30,7 +76,7 @@ async function initializeDatabase() {
     product.category,
     product.price,
     product.compare_at,
-    product.compare_at != null && product.compare_at > product.price ? 1 : 0,
+    product.compare_at != null && product.compare_at > product.price,
     product.color,
     JSON.stringify(product.sizes),
     product.stock,
@@ -38,11 +84,13 @@ async function initializeDatabase() {
     product.image,
     product.description,
   ])
-  await pool.query(
-    `INSERT IGNORE INTO products
-      (id, name, category, price, compare_at, is_on_sale, color, sizes, stock, badge, image, description)
-     VALUES ?`,
-    [values]
+  const columns = '(id, name, category, price, compare_at, is_on_sale, color, sizes, stock, badge, image, description)'
+  const placeholders = values.map((row, rowIndex) =>
+    `(${row.map((_, columnIndex) => `$${rowIndex * row.length + columnIndex + 1}`).join(', ')})`
+  ).join(', ')
+  await pool.execute(
+    `INSERT INTO products ${columns} VALUES ${placeholders} ON CONFLICT (id) DO NOTHING`,
+    values.flat()
   )
 
   const [admins] = await pool.execute(

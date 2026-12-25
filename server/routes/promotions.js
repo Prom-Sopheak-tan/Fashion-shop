@@ -11,7 +11,7 @@ router.get('/active', asyncHandler(async (_req, res) => {
             banner_image_url,
             cta_primary_text, cta_primary_link, cta_secondary_text, cta_secondary_link
      FROM promotions
-     WHERE active = 1
+     WHERE active = TRUE
        AND banner_title IS NOT NULL AND TRIM(banner_title) <> ''
        AND banner_image_url IS NOT NULL AND TRIM(banner_image_url) <> ''
        AND (starts_at IS NULL OR starts_at <= NOW())
@@ -33,7 +33,7 @@ router.get('/active-placement', asyncHandler(async (_req, res) => {
             banner_image_url, cta_primary_text, cta_primary_link,
             cta_secondary_text, cta_secondary_link, display_mode
      FROM promotions
-     WHERE active = 1
+     WHERE active = TRUE
        AND display_mode IN ('popup', 'top_bar', 'below_hero')
        AND banner_title IS NOT NULL AND TRIM(banner_title) <> ''
        AND banner_image_url IS NOT NULL AND TRIM(banner_image_url) <> ''
@@ -52,7 +52,7 @@ router.get('/', asyncHandler(async (_req, res) => {
   const [promotions] = await pool.execute(
     `SELECT code, discount, type
      FROM promotions
-     WHERE active = 1
+     WHERE active = TRUE
        AND (starts_at IS NULL OR starts_at <= NOW())
        AND (ends_at IS NULL OR ends_at >= NOW())
      ORDER BY created_at DESC, code ASC`
@@ -75,7 +75,7 @@ router.post('/validate', asyncHandler(async (req, res) => {
   const [[promotion]] = await pool.execute(
     `SELECT code, discount, type
      FROM promotions
-     WHERE code = ? AND active = 1
+     WHERE code = ? AND active = TRUE
        AND (starts_at IS NULL OR starts_at <= NOW())
        AND (ends_at IS NULL OR ends_at >= NOW())
      LIMIT 1`,
