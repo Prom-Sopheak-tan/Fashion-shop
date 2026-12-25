@@ -34,4 +34,4 @@ npm run dev
 npm run build
 ```
 
-Set `VITE_API_URL` to the Express API URL when the API is hosted remotely. Product images are loaded from their configured URLs.
+Vercel builds use the site root for asset URLs. The GitHub Pages workflow sets `GITHUB_PAGES=true` to build with the repository subpath instead. Set `VITE_API_URL` to the Express API URL when the API is hosted remotely. Product images are loaded from their configured URLs.

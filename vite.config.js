@@ -3,6 +3,6 @@ import vue from '@vitejs/plugin-vue'
 
 export default defineConfig({
   plugins: [vue()],
-  base: '/Online-store.github.io/',
+  base: process.env.GITHUB_PAGES === 'true' ? '/Online-store.github.io/' : '/',
   server: { host: '0.0.0.0' },
 })
